@@ -4,6 +4,19 @@ A digital VLSI design project comparing a baseline Multiply-Accumulate (MAC) uni
 
 The project explores how pipelining affects timing, area, and estimated power, from RTL simulation and synthesis through physical implementation and final GDSII generation.
 
+
+## Implementation Highlights
+
+| Achievement | Result |
+|---|---|
+| Physical design flow | RTL to GDSII completed |
+| Target frequency | 200 MHz |
+| Estimated power reduction | 42.9% |
+| Critical-path delay reduction | 1.6% |
+| Reported area overhead | 8.9% |
+| Setup and hold violations | Zero for both designs |
+| Visual documentation | 13 screenshots and architecture diagram |
+
 ## Project Overview
 
 A Multiply-Accumulate (MAC) unit performs multiplication and addition:
@@ -39,6 +52,11 @@ The objective is to study the trade-offs introduced by pipelining and evaluate b
 
 ## Architecture
 
+![MAC Architecture Comparison](docs/images/mac_architecture.svg)
+
+*Comparison of the baseline and two-stage pipelined MAC datapaths.*
+
+
 ### 1. Baseline MAC
 
 The baseline implementation performs multiplication and accumulation in the same computation path.
@@ -72,6 +90,8 @@ Verification scenarios include:
 - Consecutive accumulation operations
 - Enable control and state retention
 - Pipeline latency and back-to-back operations for the pipelined design
+- Signed 40-bit accumulator overflow and wraparound
+- Pipeline draining and reset flushing of pending operations
 
 The simulations completed successfully, with the testbenches reporting passing test cases.
 
@@ -93,6 +113,47 @@ gtkwave sim/mac_pipelined.vcd
 
 Useful signals include the clock, reset, enable, input operands, product, accumulator, and internal pipeline registers.
 
+
+### Functional Simulation Results
+
+#### Baseline MAC
+
+![Baseline Functional Simulation](docs/images/waveforms/01_baseline_functional.png)
+
+Demonstrates signed multiplication, accumulation, synchronous
+reset and accumulator retention when enable is deasserted.
+
+#### Baseline Signed Overflow
+
+![Baseline Overflow](docs/images/waveforms/02_baseline_overflow.png)
+
+Demonstrates two's-complement wraparound of the 40-bit accumulator.
+
+#### Pipelined MAC
+
+![Pipelined Functional Simulation](docs/images/waveforms/03_pipelined_functional.png)
+
+Demonstrates registered multiplication, valid-controlled
+accumulation and signed arithmetic.
+
+#### Pipeline Latency and Valid Control
+
+![Pipeline Latency](docs/images/waveforms/04_pipeline_latency.png)
+
+The multiplication result is captured in the product register
+before accumulation on the following clock edge.
+The valid register permits pending operations to complete
+even after the input enable is deasserted.
+
+#### Pipelined Signed Overflow
+
+![Pipelined Overflow](docs/images/waveforms/05_pipelined_overflow.png)
+
+Demonstrates signed accumulator wraparound in the pipelined design.
+
+The RTL simulation uses a 10 ns clock period, independently
+of the 5 ns physical implementation constraint.
+
 ## RTL-to-GDSII Flow
 
 The project follows an open-source digital implementation flow:
@@ -108,11 +169,53 @@ The project follows an open-source digital implementation flow:
 
 The physical implementation uses the Nangate45 standard-cell platform with a 5.00 ns target clock period.
 
+
+## Physical Design Visualization
+
+Both architectures were implemented using OpenROAD
+and the Nangate45 standard-cell platform.
+
+The following images were captured from the original
+implementation checkpoints and final GDSII files.
+
+### 1. Floorplanning
+
+| Baseline MAC | Pipelined MAC |
+|---|---|
+| ![Baseline Floorplan](docs/images/baseline/floorplan.png) | ![Pipelined Floorplan](docs/images/pipelined/floorplan.png) |
+
+### 2. Detailed Placement
+
+| Baseline MAC | Pipelined MAC |
+|---|---|
+| ![Baseline Placement](docs/images/baseline/detailed_placement.png) | ![Pipelined Placement](docs/images/pipelined/detailed_placement.png) |
+
+### 3. Final Physical Layout
+
+| Baseline MAC | Pipelined MAC |
+|---|---|
+| ![Baseline Final Layout](docs/images/baseline/final_layout.png) | ![Pipelined Final Layout](docs/images/pipelined/final_layout.png) |
+
+### 4. Detailed Routing View
+
+| Baseline MAC | Pipelined MAC |
+|---|---|
+| ![Baseline Routing](docs/images/baseline/routing_detail.png) | ![Pipelined Routing](docs/images/pipelined/routing_detail.png) |
+
+The final layouts and routing close-ups were rendered
+using KLayout. Floorplan and detailed placement images
+were generated directly from OpenROAD databases.
+
 ## Repository Structure
 
 ```text
 pipelined-mac-accelerator/
 ├── docs/
+│   ├── images/
+│   │   ├── mac_architecture.svg
+│   │   ├── baseline/
+│   │   ├── pipelined/
+│   │   └── waveforms/
 │   ├── design_spec.md
 │   ├── synthesis_results.md
 │   └── verification.md
@@ -128,6 +231,8 @@ pipelined-mac-accelerator/
 │   ├── mac_baseline.v
 │   └── mac_pipelined.v
 ├── scripts/
+│   ├── capture_mac_layout.py
+│   ├── capture_mac_placement.tcl
 │   ├── synth_mac.ys
 │   └── synth_mac_pipelined.ys
 ├── sim/
@@ -187,6 +292,8 @@ The results demonstrate that pipelining involves trade-offs rather than automati
 - Yosys
 - OpenROAD-flow-scripts
 - Nangate45 standard-cell library
+- KLayout
+- Docker
 - Linux / Ubuntu
 - Git and GitHub
 
@@ -198,7 +305,7 @@ Potential extensions include:
 - Comparing multiple pipeline configurations
 - Running controlled power estimation with documented switching activity
 - Adding automated regression tests and reproducible result-generation scripts
-- Capturing floorplan, placement, clock-tree, routing, and final layout screenshots
+- Adding dedicated clock-tree synthesis visualization and analysis
 - Investigating setup and hold timing across different clock constraints
 
 ## Disclaimer
@@ -207,7 +314,7 @@ This is an educational VLSI design and physical implementation project. Reported
 
 ## Author
 
-**Anushka Jawla**
+**Anushka**
 
 ECE Graduate, 2026
 
